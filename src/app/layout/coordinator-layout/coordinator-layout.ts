@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../service/auth.service';
+import { AiChat } from '../../components/ai-chat/ai-chat';
 
 @Component({
   selector: 'app-coordinator-layout',
@@ -15,6 +16,7 @@ import { AuthService } from '../../service/auth.service';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
+    AiChat,
   ],
   templateUrl: './coordinator-layout.html',
   styleUrl: './coordinator-layout.css',
@@ -24,6 +26,7 @@ export class CoordinatorLayout {
   private router = inject(Router);
 
   sidebarOpen = signal(false);
+  chatOpen = signal(false);
 
   get userName(): string {
     return this.auth.currentUser()?.fullName ?? 'Coordinador';
@@ -47,6 +50,10 @@ export class CoordinatorLayout {
 
   closeSidebar(): void {
     this.sidebarOpen.set(false);
+  }
+
+  openChat(): void {
+    this.chatOpen.set(true);
   }
 
   logout(): void {
