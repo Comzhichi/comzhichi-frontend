@@ -27,6 +27,7 @@ interface Message {
   enrollResult?: EnrollResult;
   suggestions?: string[];
   groupCards?: GroupCard[];
+  blocks?: DataBlock[];
 }
 
 interface GroupCard {
@@ -41,6 +42,33 @@ interface GroupCard {
 interface SuggestedPrompt {
   text: string;
 }
+
+interface DataBlock {
+  title: string;
+  headers: string[];
+  rows: string[][];
+}
+
+const DATA_LABELS: Record<string, string> = {
+  groupCode: 'Grupo', course: 'Curso', level: 'Nivel', language: 'Idioma', schedule: 'Horario',
+  status: 'Estado', enrollmentDate: 'Fecha de matrícula', availableVacancies: 'Vacantes disponibles',
+  totalVacancies: 'Vacantes totales', students: 'Alumnos', student: 'Alumno', studentName: 'Alumno',
+  name: 'Nombre', relationship: 'Parentesco', specialty: 'Especialidad', active: 'Activo',
+  parent: 'Familiar', date: 'Fecha', createdAt: 'Fecha', type: 'Tipo', score: 'Nota',
+  feedback: 'Retroalimentación', observation: 'Observación', observations: 'Observaciones',
+  message: 'Mensaje', read: 'Leída', levelResult: 'Resultado de nivel', totalAtt: 'Asistencias',
+  absences: 'Inasistencias', absencePct: '% inasistencia', avgScore: 'Promedio',
+  averageScore: 'Promedio', attendancePresent: 'Presentes', attendanceTotal: 'Total de asistencias',
+  attendances: 'Asistencias', evaluations: 'Notas', enrollments: 'Matrículas', items: 'Detalle',
+  email: 'Correo', role: 'Rol', canEnroll: 'Puede inscribir', result: 'Resultado',
+  comments: 'Comentarios', child: 'Hijo', children: 'Hijos', groups: 'Grupos', vacancies: 'Vacantes',
+};
+
+const DATA_VALUES: Record<string, string> = {
+  ACTIVE: 'Activa', DROPPED: 'Dada de baja', APPROVED: 'Aprobado', FAILED: 'Reprobado',
+  PRESENT: 'Presente', ABSENT: 'Ausente', LATE: 'Tarde', JUSTIFIED: 'Justificada',
+  PARTIAL: 'Parcial', FINAL: 'Final', TRUE: 'Sí', FALSE: 'No',
+};
 
 @Component({
   selector: 'app-ai-chat',
@@ -285,6 +313,8 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         const grouped = this.extractGroupCards(res?.message ?? '');
         const fromData = this.asTeacherGroups(res?.data);
         const cards = fromData ?? grouped?.cards ?? [];
+        const specific = cards.length || report || groupSummary || sections || recommendations || enrollResult;
+        const blocks = specific ? undefined : this.toDataBlocks(res?.data);
 
         this.messages.update((msgs) => [
           ...msgs,
@@ -293,6 +323,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
             isUser: false,
             timestamp: new Date(),
             groupCards: cards.length ? cards : undefined,
+            blocks,
             report: report ?? undefined,
             groupSummary: groupSummary ?? undefined,
             sections: sections ?? undefined,
@@ -353,6 +384,67 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         vacancies: vac,
       };
     });
+  }
+
+  private toDataBlocks(data: unknown): DataBlock[] | undefined {
+    if (data === null || data === undefined) return undefined;
+    if (Array.isArray(data)) {
+      const block = this.buildDataBlock('', data);
+      return block ? [block] : undefined;
+    }
+    if (typeof data !== 'object') return undefined;
+
+    const obj = data as Record<string, unknown>;
+    const blocks: DataBlock[] = [];
+    const scalars = Object.entries(obj).filter(([k, v]) => !this.isHiddenKey(k) && !(Array.isArray(v) || (v !== null && typeof v === 'object')));
+    if (scalars.length) {
+      blocks.push({
+        title: 'Resumen',
+        headers: ['Dato', 'Valor'],
+        rows: scalars.map(([k, v]) => [this.dataLabel(k), this.formatValue(v)]),
+      });
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (this.isHiddenKey(k) || !Array.isArray(v)) continue;
+      const block = this.buildDataBlock(this.dataLabel(k), v);
+      if (block) blocks.push(block);
+    }
+    return blocks.length ? blocks : undefined;
+  }
+
+  private buildDataBlock(title: string, items: unknown[]): DataBlock | undefined {
+    if (!items.length) return undefined;
+    if (items.every((i) => i === null || typeof i !== 'object')) {
+      return { title, headers: ['Valor'], rows: items.map((i) => [this.formatValue(i)]) };
+    }
+    const objs = items.filter((i): i is Record<string, unknown> => !!i && typeof i === 'object');
+    const keys = [...new Set(objs.flatMap((o) => Object.keys(o)))]
+      .filter((k) => !this.isHiddenKey(k));
+    return {
+      title,
+      headers: keys.map((k) => this.dataLabel(k)),
+      rows: objs.map((o) => keys.map((k) => this.formatValue(o[k]))),
+    };
+  }
+
+  private isHiddenKey(key: string): boolean {
+    return key === 'id' || key === 'conversationId' || /Id$/.test(key);
+  }
+
+  private dataLabel(key: string): string {
+    if (DATA_LABELS[key]) return DATA_LABELS[key];
+    return key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+  }
+
+  private formatValue(value: unknown): string {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+    if (Array.isArray(value)) return value.length ? value.map((v) => this.formatValue(v)).join(', ') : '—';
+    const text = String(value);
+    if (DATA_VALUES[text.toUpperCase()]) return DATA_VALUES[text.toUpperCase()];
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+    return text;
   }
 
   renderMarkdown(text: string): string {
