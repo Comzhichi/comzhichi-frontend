@@ -9,6 +9,9 @@
       </div>
     </div>
     <div class="header-actions">
+      <button class="header-btn" (click)="toggleHistory()" [attr.aria-label]="showHistory() ? 'Volver al chat' : 'Ver historial'">
+        <mat-icon>{{ showHistory() ? 'chat' : 'history' }}</mat-icon>
+      </button>
       <button class="header-btn" (click)="toggleMinimize()" aria-label="Minimizar">
         <mat-icon>{{ isMinimized() ? 'expand_more' : 'remove' }}</mat-icon>
       </button>
@@ -18,7 +21,32 @@
     </div>
   </div>
 
-  @if (!isMinimized()) {
+  @if (!isMinimized() && showHistory()) {
+    <div class="chat-messages history-view" #historyEl (scroll)="onHistoryScroll(historyEl)">
+      @if (historyLoading()) {
+        <div class="history-status"><mat-spinner diameter="18"></mat-spinner></div>
+      }
+      @if (!historyLoading() && historyMessages().length === 0) {
+        <div class="history-status">No tienes mensajes en tu historial.</div>
+      }
+      @for (msg of historyMessages(); track $index) {
+        <div class="message" [class.user-message]="msg.isUser" [class.ai-message]="!msg.isUser">
+          @if (!msg.isUser) {
+            <mat-icon class="message-icon">public</mat-icon>
+          }
+          <div class="message-bubble">
+            <p>{{ msg.text }}</p>
+            <span class="history-date">{{ msg.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          @if (msg.isUser) {
+            <mat-icon class="message-icon">account_circle</mat-icon>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (!isMinimized() && !showHistory()) {
     <div class="chat-messages">
       @if (messages().length === 0) {
         <div class="message ai-message">
