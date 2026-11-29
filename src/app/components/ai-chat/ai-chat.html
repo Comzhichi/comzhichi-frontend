@@ -97,11 +97,9 @@
                       @if (g.vacancies) {
                         <div class="group-row"><mat-icon>event_seat</mat-icon>{{ g.vacancies }}</div>
                       }
-                      <div class="group-row"><mat-icon>group</mat-icon>{{ g.students.length }} estudiante(s)</div>
                       @if (g.students.length) {
+                        <div class="group-row"><mat-icon>group</mat-icon>{{ g.students.length }} estudiante(s)</div>
                         <div class="group-students">{{ g.students.join(', ') }}</div>
-                      } @else {
-                        <div class="group-students muted">Sin estudiantes</div>
                       }
                     </div>
                   }
