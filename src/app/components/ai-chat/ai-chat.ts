@@ -35,6 +35,7 @@ interface GroupCard {
   days: string;
   schedule: string;
   students: string[];
+  vacancies?: string;
 }
 
 interface SuggestedPrompt {
@@ -282,6 +283,8 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         const enrollResult = this.asEnrollResult(res?.data);
 
         const grouped = this.extractGroupCards(res?.message ?? '');
+        const fromData = this.asTeacherGroups(res?.data);
+        const cards = fromData ?? grouped?.cards ?? [];
 
         this.messages.update((msgs) => [
           ...msgs,
@@ -289,7 +292,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
             text: grouped ? grouped.rest : (res?.message || 'Sin respuesta del agente.'),
             isUser: false,
             timestamp: new Date(),
-            groupCards: grouped?.cards.length ? grouped.cards : undefined,
+            groupCards: cards.length ? cards : undefined,
             report: report ?? undefined,
             groupSummary: groupSummary ?? undefined,
             sections: sections ?? undefined,
@@ -325,6 +328,31 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
   toggleExpand(): void {
     this.isExpanded.update((v) => !v);
+  }
+
+  private asTeacherGroups(data: unknown): GroupCard[] | null {
+    if (!Array.isArray(data) || data.length === 0) return null;
+    const items = data as Record<string, unknown>[];
+    if (!items.every((g) => g && typeof g === 'object' && 'groupCode' in g && Array.isArray(g['students']))) {
+      return null;
+    }
+    return items.map((g) => {
+      const schedule = String(g['schedule'] ?? '');
+      const [days = '', time = ''] = schedule.split(' ');
+      const course = String(g['course'] ?? '');
+      const level = g['level'] ? ` (${g['level']})` : '';
+      const vac = g['availableVacancies'] !== undefined
+        ? `${g['availableVacancies']} de ${g['totalVacancies']} disponibles`
+        : undefined;
+      return {
+        course: course + level,
+        group: String(g['groupCode']),
+        days: days.replace(/,/g, ', '),
+        schedule: time,
+        students: (g['students'] as unknown[]).map((s) => String(s)),
+        vacancies: vac,
+      };
+    });
   }
 
   renderMarkdown(text: string): string {
