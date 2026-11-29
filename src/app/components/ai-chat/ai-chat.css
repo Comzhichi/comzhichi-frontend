@@ -278,3 +278,12 @@
 .history-view { display: flex; flex-direction: column; }
 .history-status { text-align: center; font-size: 13px; color: #777; padding: 8px; }
 .history-date { display: block; font-size: 11px; opacity: .6; margin-top: 4px; }
+
+.chat-container.expanded { width: min(960px, calc(100vw - 32px)); height: min(85vh, 860px); max-height: calc(100vh - 32px); bottom: 16px; right: 16px; }
+.md { font-size: 14px; line-height: 1.45; overflow-x: auto; }
+.md p { margin: 4px 0; }
+.md ul, .md ol { margin: 4px 0; padding-left: 18px; }
+.md table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
+.md th, .md td { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+.md th { background: #f4f6f5; }
+.md code { background: #f0f0f0; padding: 0 3px; border-radius: 3px; }
