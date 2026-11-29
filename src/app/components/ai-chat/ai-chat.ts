@@ -79,6 +79,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
   private readonly historyPageSize = 20;
 
   private recognition: any = null;
+  private voiceStoppedByUser = false;
 
   get welcomeMessage(): string {
     const messages: Record<string, string> = {
@@ -218,6 +219,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
   toggleVoice(): void {
     if (this.isListening()) {
+      this.voiceStoppedByUser = true;
       this.recognition?.stop();
       this.isListening.set(false);
       return;
@@ -228,18 +230,33 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
     this.recognition = new SR();
     this.recognition!.lang = 'es-PE';
+    this.recognition!.continuous = true;
     this.recognition!.interimResults = false;
     this.recognition!.maxAlternatives = 1;
+    this.voiceStoppedByUser = false;
 
     this.recognition!.onresult = (event: SpeechRecognitionEvent) => {
-      const transcript = event.results[0][0].transcript;
-      this.inputText.set(transcript);
-      this.isListening.set(false);
-      this.sendMessage();
+      const text = Array.from(event.results).map((r) => r[0].transcript).join(' ');
+      this.inputText.set(text.trim());
     };
 
-    this.recognition!.onerror = () => this.isListening.set(false);
-    this.recognition!.onend = () => this.isListening.set(false);
+    this.recognition!.onerror = (event: SpeechRecognitionErrorEvent) => {
+      if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) {
+        this.voiceStoppedByUser = true;
+        this.isListening.set(false);
+      }
+    };
+
+    this.recognition!.onend = () => {
+      if (this.isListening() && !this.voiceStoppedByUser) {
+        try { this.recognition!.start(); } catch { /* ya estaba activo */ }
+        return;
+      }
+      this.isListening.set(false);
+      if (this.inputText().trim()) {
+        this.sendMessage();
+      }
+    };
 
     this.recognition!.start();
     this.isListening.set(true);
