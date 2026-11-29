@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 
 // Re-export for convenience
 export type { ChatResponse } from '../model/agent.model';
-import { ChatResponse } from '../model/agent.model';
+import { ChatResponse, HistoryPage } from '../model/agent.model';
 
 @Injectable({ providedIn: 'root' })
 export class AgentService {
@@ -16,7 +16,7 @@ export class AgentService {
     return this.http.post<ChatResponse>(`${this.api}/agent/chat`, { message });
   }
 
-  getHistory(): Observable<unknown> {
-    return this.http.get<unknown>(`${this.api}/agent/history`);
+  getHistory(page = 0, size = 20): Observable<HistoryPage> {
+    return this.http.get<HistoryPage>(`${this.api}/agent/history`, { params: { page, size } });
   }
 }

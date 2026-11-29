@@ -39,6 +39,23 @@ export interface ChatResponse {
   action: string | null;
 }
 
+export interface HistoryMessage {
+  id: number;
+  conversationId: string;
+  role: 'user' | 'assistant' | string;
+  content: string;
+  createdAt: string;
+}
+
+export interface HistoryPage {
+  messages: HistoryMessage[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+}
+
 export interface ParentReportItem {
   studentName: string;
   language: string;

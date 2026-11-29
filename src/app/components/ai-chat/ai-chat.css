@@ -275,3 +275,6 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
+.history-view { display: flex; flex-direction: column; }
+.history-status { text-align: center; font-size: 13px; color: #777; padding: 8px; }
+.history-date { display: block; font-size: 11px; opacity: .6; margin-top: 4px; }

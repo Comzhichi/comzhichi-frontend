@@ -51,12 +51,20 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
   @Input() role: 'STUDENT' | 'TEACHER' | 'COORDINATOR' | 'PARENT' = 'STUDENT';
   @Output() closed = new EventEmitter<void>();
   @ViewChild('messagesEnd') messagesEnd?: ElementRef;
+  @ViewChild('historyEl') historyEl?: ElementRef<HTMLElement>;
 
   messages = signal<Message[]>([]);
   inputText = signal('');
   isMinimized = signal(false);
   isLoading = signal(false);
   isListening = signal(false);
+
+  showHistory = signal(false);
+  historyMessages = signal<Message[]>([]);
+  historyLoading = signal(false);
+  private historyPage = 0;
+  private historyHasNext = false;
+  private readonly historyPageSize = 20;
 
   private recognition: any = null;
 
@@ -109,6 +117,55 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
       error: () => {
         // Si falla el historial, se mantiene el chat vacío
       },
+    });
+  }
+
+  toggleHistory(): void {
+    if (this.showHistory()) {
+      this.showHistory.set(false);
+      return;
+    }
+    this.showHistory.set(true);
+    this.historyMessages.set([]);
+    this.historyHasNext = false;
+    this.loadHistoryPage(0);
+  }
+
+  onHistoryScroll(el: HTMLElement): void {
+    if (el.scrollTop < 40 && this.historyHasNext && !this.historyLoading()) {
+      this.loadHistoryPage(this.historyPage + 1);
+    }
+  }
+
+  private loadHistoryPage(page: number): void {
+    if (this.historyLoading()) return;
+    this.historyLoading.set(true);
+
+    this.agentService.getHistory(page, this.historyPageSize).subscribe({
+      next: (res) => {
+        const chunk = this.normalizeHistory(res)
+          .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+        const prevHeight = this.historyEl?.nativeElement.scrollHeight ?? 0;
+
+        this.historyMessages.update((cur) => [...chunk, ...cur]);
+        this.historyPage = page;
+        this.historyHasNext = !!res?.hasNext;
+        this.historyLoading.set(false);
+
+        setTimeout(() => {
+          const el = this.historyEl?.nativeElement;
+          if (!el) return;
+          if (page === 0) {
+            el.scrollTop = el.scrollHeight;
+          } else {
+            el.scrollTop = el.scrollHeight - prevHeight;
+          }
+          if (this.historyHasNext && el.scrollHeight <= el.clientHeight) {
+            this.loadHistoryPage(this.historyPage + 1);
+          }
+        });
+      },
+      error: () => this.historyLoading.set(false),
     });
   }
 
