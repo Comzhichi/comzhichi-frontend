@@ -310,17 +310,16 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         const recommendations = this.asRecommendationList(res?.data);
         const enrollResult = this.asEnrollResult(res?.data);
 
-        const grouped = this.extractGroupCards(res?.message ?? '');
+        const msgHasTable = /^\s*\|.*\|/m.test(res?.message ?? '');
         const fromData = this.asTeacherGroups(res?.data);
-        const hasStructured = !!(report || groupSummary || sections || recommendations || enrollResult || fromData);
-        const cards = fromData ?? (hasStructured ? [] : grouped?.cards ?? []);
-        const specific = cards.length || hasStructured;
-        const blocks = specific ? undefined : this.toDataBlocks(res?.data);
+        const hasStructured = !!(report || groupSummary || sections || recommendations || enrollResult);
+        const cards = !msgHasTable && fromData ? fromData : [];
+        const blocks = !msgHasTable && !hasStructured && !fromData ? this.toDataBlocks(res?.data) : undefined;
 
         this.messages.update((msgs) => [
           ...msgs,
           {
-            text: grouped ? grouped.rest : (res?.message || 'Sin respuesta del agente.'),
+            text: res?.message || 'Sin respuesta del agente.',
             isUser: false,
             timestamp: new Date(),
             groupCards: cards.length ? cards : undefined,
