@@ -15,4 +15,8 @@ export class AgentService {
   chat(message: string): Observable<ChatResponse> {
     return this.http.post<ChatResponse>(`${this.api}/agent/chat`, { message });
   }
+
+  getHistory(): Observable<unknown> {
+    return this.http.get<unknown>(`${this.api}/agent/history`);
+  }
 }

@@ -1,6 +1,6 @@
 import {
   Component, EventEmitter, Input, Output,
-  inject, signal, OnDestroy, ElementRef, ViewChild, AfterViewChecked
+  inject, signal, OnDestroy, ElementRef, ViewChild, AfterViewChecked, OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,7 +45,7 @@ interface SuggestedPrompt {
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.css',
 })
-export class AiChat implements OnDestroy, AfterViewChecked {
+export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
   private agentService = inject(AgentService);
 
   @Input() role: 'STUDENT' | 'TEACHER' | 'COORDINATOR' | 'PARENT' = 'STUDENT';
@@ -92,6 +92,51 @@ export class AiChat implements OnDestroy, AfterViewChecked {
 
   get voiceSupported(): boolean {
     return 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
+  }
+
+  ngOnInit(): void {
+    this.loadHistory();
+  }
+
+  private loadHistory(): void {
+    this.agentService.getHistory().subscribe({
+      next: (res) => {
+        const historyMessages = this.normalizeHistory(res)
+          .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+          .slice(-5);
+        this.messages.set(historyMessages);
+      },
+      error: () => {
+        // Si falla el historial, se mantiene el chat vacío
+      },
+    });
+  }
+
+  private normalizeHistory(res: unknown): Message[] {
+    let raw: unknown[] = [];
+    if (Array.isArray(res)) {
+      raw = res;
+    } else if (res && typeof res === 'object') {
+      const r = res as Record<string, unknown>;
+      if (Array.isArray(r['messages'])) raw = r['messages'] as unknown[];
+      else if (Array.isArray(r['history'])) raw = r['history'] as unknown[];
+      else if (Array.isArray(r['data'])) raw = r['data'] as unknown[];
+      else if (Array.isArray(r['items'])) raw = r['items'] as unknown[];
+    }
+
+    return raw
+      .map((item) => {
+        const m = (item ?? {}) as Record<string, unknown>;
+        const role = String(m['role'] ?? m['sender'] ?? m['from'] ?? '').toLowerCase();
+        const content = String(m['content'] ?? m['message'] ?? m['text'] ?? '');
+        const createdAt = m['createdAt'] ?? m['created_at'] ?? m['timestamp'] ?? m['date'];
+        return {
+          text: content,
+          isUser: role === 'user',
+          timestamp: createdAt ? new Date(String(createdAt)) : new Date(),
+        } as Message;
+      })
+      .filter((m) => m.text.trim().length > 0);
   }
 
   ngAfterViewChecked(): void {
