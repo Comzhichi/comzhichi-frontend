@@ -48,7 +48,7 @@
           <mat-icon>help_outline</mat-icon>
           <span>Centro de ayuda</span>
         </a>
-        <a class="side-item" href="#" (click)="$event.preventDefault()">
+        <a class="side-item" (click)="openChat(); closeSidebar()">
           <mat-icon>smart_toy</mat-icon>
           <span>Agente IA</span>
         </a>
@@ -59,6 +59,16 @@
       <router-outlet />
     </main>
   </div>
+
+  @if (!chatOpen()) {
+    <button class="ai-fab" type="button" (click)="openChat()" aria-label="Abrir chat con Agente IA">
+      <mat-icon>auto_awesome</mat-icon>
+    </button>
+  }
+
+  @if (chatOpen()) {
+    <app-ai-chat role="COORDINATOR" (closed)="chatOpen.set(false)" />
+  }
 
   <footer class="footer">
     <span class="footer-copy">© 2026 Comzhichi. Todos los derechos reservados</span>
