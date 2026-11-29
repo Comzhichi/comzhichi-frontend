@@ -108,6 +108,38 @@
                 </div>
               }
 
+              @if (!msg.isUser && msg.blocks?.length) {
+                <div class="data-blocks">
+                  @for (b of msg.blocks; track $index) {
+                    <div class="data-block">
+                      @if (b.title) {
+                        <h4>{{ b.title }}</h4>
+                      }
+                      <div class="data-table-wrap">
+                        <table class="data-table">
+                          <thead>
+                            <tr>
+                              @for (h of b.headers; track $index) {
+                                <th>{{ h }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of b.rows; track $index) {
+                              <tr>
+                                @for (cell of row; track $index) {
+                                  <td>{{ cell }}</td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
               <!-- US05: reporte familiar -->
               @if (!msg.isUser && msg.report && msg.report.status === 'OK' && msg.report.items?.length) {
                 <div class="report-card">
