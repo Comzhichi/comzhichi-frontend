@@ -1,4 +1,4 @@
-<div class="chat-container" [class.minimized]="isMinimized()">
+<div class="chat-container" [class.minimized]="isMinimized()" [class.expanded]="isExpanded()">
   <!-- Header -->
   <div class="chat-header">
     <div class="header-title">
@@ -11,6 +11,9 @@
     <div class="header-actions">
       <button class="header-btn" (click)="toggleHistory()" [attr.aria-label]="showHistory() ? 'Volver al chat' : 'Ver historial'">
         <mat-icon>{{ showHistory() ? 'chat' : 'history' }}</mat-icon>
+      </button>
+      <button class="header-btn" (click)="toggleExpand()" [attr.aria-label]="isExpanded() ? 'Reducir' : 'Pantalla completa'">
+        <mat-icon>{{ isExpanded() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
       </button>
       <button class="header-btn" (click)="toggleMinimize()" aria-label="Minimizar">
         <mat-icon>{{ isMinimized() ? 'expand_more' : 'remove' }}</mat-icon>
@@ -35,7 +38,11 @@
             <mat-icon class="message-icon">public</mat-icon>
           }
           <div class="message-bubble">
-            <p>{{ msg.text }}</p>
+            @if (msg.isUser) {
+              <p>{{ msg.text }}</p>
+            } @else {
+              <div class="md" [innerHTML]="renderMarkdown(msg.text)"></div>
+            }
             <span class="history-date">{{ msg.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
           @if (msg.isUser) {
@@ -71,7 +78,11 @@
               <mat-icon class="message-icon">public</mat-icon>
             }
             <div class="message-bubble">
-              <p>{{ msg.text }}</p>
+              @if (msg.isUser) {
+                <p>{{ msg.text }}</p>
+              } @else {
+                <div class="md" [innerHTML]="renderMarkdown(msg.text)"></div>
+              }
 
               <!-- US05: reporte familiar -->
               @if (!msg.isUser && msg.report && msg.report.status === 'OK' && msg.report.items?.length) {
@@ -165,6 +176,13 @@
               <mat-icon class="message-icon">account_circle</mat-icon>
             }
           </div>
+          @if (!msg.isUser && msg.suggestions?.length && $last) {
+            <div class="suggested-prompts">
+              @for (s of msg.suggestions; track s) {
+                <button class="prompt-chip" (click)="selectPrompt({ text: s })" [disabled]="isLoading()">{{ s }}</button>
+              }
+            </div>
+          }
         }
       }
 

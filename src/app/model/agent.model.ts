@@ -37,6 +37,7 @@ export interface ChatResponse {
   message: string;
   data: unknown;
   action: string | null;
+  suggestions?: string[];
 }
 
 export interface HistoryMessage {

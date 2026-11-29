@@ -9,6 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { marked } from 'marked';
 import { AgentService } from '../../service/agent.service';
 import {
   ChatResponse, GroupSummary, ParentReport,
@@ -24,6 +25,7 @@ interface Message {
   sections?: SectionSummary[];
   recommendations?: CourseRecommendation[];
   enrollResult?: EnrollResult;
+  suggestions?: string[];
 }
 
 interface SuggestedPrompt {
@@ -58,6 +60,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
   isMinimized = signal(false);
   isLoading = signal(false);
   isListening = signal(false);
+  isExpanded = signal(false);
 
   showHistory = signal(false);
   historyMessages = signal<Message[]>([]);
@@ -263,6 +266,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
             sections: sections ?? undefined,
             recommendations: recommendations ?? undefined,
             enrollResult: enrollResult ?? undefined,
+            suggestions: res?.suggestions?.length ? res.suggestions : undefined,
           },
         ]);
       },
@@ -288,6 +292,14 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
   toggleMinimize(): void {
     this.isMinimized.update((v) => !v);
+  }
+
+  toggleExpand(): void {
+    this.isExpanded.update((v) => !v);
+  }
+
+  renderMarkdown(text: string): string {
+    return marked.parse(text, { async: false }) as string;
   }
 
   close(): void {
