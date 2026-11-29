@@ -84,6 +84,27 @@
                 <div class="md" [innerHTML]="renderMarkdown(msg.text)"></div>
               }
 
+              @if (!msg.isUser && msg.groupCards?.length) {
+                <div class="group-cards">
+                  @for (g of msg.groupCards; track g.group) {
+                    <div class="group-card">
+                      <div class="group-head">
+                        <span class="group-code">{{ g.group }}</span>
+                        <span class="group-course">{{ g.course }}</span>
+                      </div>
+                      <div class="group-row"><mat-icon>calendar_today</mat-icon>{{ g.days }}</div>
+                      <div class="group-row"><mat-icon>schedule</mat-icon>{{ g.schedule }}</div>
+                      <div class="group-row"><mat-icon>group</mat-icon>{{ g.students.length }} estudiante(s)</div>
+                      @if (g.students.length) {
+                        <div class="group-students">{{ g.students.join(', ') }}</div>
+                      } @else {
+                        <div class="group-students muted">Sin estudiantes</div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
               <!-- US05: reporte familiar -->
               @if (!msg.isUser && msg.report && msg.report.status === 'OK' && msg.report.items?.length) {
                 <div class="report-card">

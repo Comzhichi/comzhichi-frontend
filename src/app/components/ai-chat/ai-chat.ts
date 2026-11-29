@@ -26,6 +26,15 @@ interface Message {
   recommendations?: CourseRecommendation[];
   enrollResult?: EnrollResult;
   suggestions?: string[];
+  groupCards?: GroupCard[];
+}
+
+interface GroupCard {
+  course: string;
+  group: string;
+  days: string;
+  schedule: string;
+  students: string[];
 }
 
 interface SuggestedPrompt {
@@ -255,12 +264,15 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         const recommendations = this.asRecommendationList(res?.data);
         const enrollResult = this.asEnrollResult(res?.data);
 
+        const grouped = this.extractGroupCards(res?.message ?? '');
+
         this.messages.update((msgs) => [
           ...msgs,
           {
-            text: res?.message || 'Sin respuesta del agente.',
+            text: grouped ? grouped.rest : (res?.message || 'Sin respuesta del agente.'),
             isUser: false,
             timestamp: new Date(),
+            groupCards: grouped?.cards.length ? grouped.cards : undefined,
             report: report ?? undefined,
             groupSummary: groupSummary ?? undefined,
             sections: sections ?? undefined,
@@ -300,6 +312,54 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
   renderMarkdown(text: string): string {
     return marked.parse(text, { async: false }) as string;
+  }
+
+  private extractGroupCards(text: string): { cards: GroupCard[]; rest: string } | null {
+    const lines = text.split('\n');
+    const isRow = (l: string) => /^\s*\|/.test(l);
+    const start = lines.findIndex(isRow);
+    if (start < 0) return null;
+
+    let end = start;
+    while (end < lines.length && isRow(lines[end])) end++;
+
+    const table = lines.slice(start, end);
+    const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+    const headers = cells(table[0]).map((h) => h.toLowerCase());
+    const col = (pred: (h: string) => boolean) => headers.findIndex(pred);
+
+    const iGroup = col((h) => h.includes('grupo'));
+    if (iGroup < 0) return null;
+    const iCourse = col((h) => h.includes('curso'));
+    const iDays = col((h) => h.startsWith('día') || h.startsWith('dia'));
+    const iSchedule = col((h) => h.includes('horario'));
+    const iStudents = col((h) => h.includes('estudiante') || h.includes('alumno'));
+
+    const cards: GroupCard[] = table
+      .slice(1)
+      .filter((l) => !/^\s*\|?\s*:?-{3,}/.test(l))
+      .map((l) => {
+        const c = cells(l);
+        const students = iStudents >= 0 ? (c[iStudents] ?? '') : '';
+        return {
+          course: iCourse >= 0 ? c[iCourse] ?? '' : '',
+          group: c[iGroup] ?? '',
+          days: iDays >= 0 ? c[iDays] ?? '' : '',
+          schedule: iSchedule >= 0 ? c[iSchedule] ?? '' : '',
+          students: students
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => s && s.toLowerCase() !== 'ninguno'),
+        };
+      })
+      .filter((g) => g.group);
+
+    const rest = [...lines.slice(0, start), ...lines.slice(end)]
+      .join('\n')
+      .replace(/¿Necesitas algo más[^\n]*/i, '')
+      .trim();
+
+    return { cards, rest };
   }
 
   close(): void {
