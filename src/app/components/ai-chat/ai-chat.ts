@@ -109,6 +109,7 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
 
   private recognition: any = null;
   private voiceStoppedByUser = false;
+  private silenceTimer: ReturnType<typeof setTimeout> | null = null;
 
   get welcomeMessage(): string {
     const messages: Record<string, string> = {
@@ -243,14 +244,13 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    this.clearSilenceTimer();
     this.recognition?.abort();
   }
 
   toggleVoice(): void {
     if (this.isListening()) {
-      this.voiceStoppedByUser = true;
-      this.recognition?.stop();
-      this.isListening.set(false);
+      this.finishVoice(true);
       return;
     }
 
@@ -265,14 +265,15 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
     this.voiceStoppedByUser = false;
 
     this.recognition!.onresult = (event: SpeechRecognitionEvent) => {
+      if (!this.isListening()) return;
       const text = Array.from(event.results).map((r) => r[0].transcript).join(' ');
       this.inputText.set(text.trim());
+      this.resetSilenceTimer();
     };
 
     this.recognition!.onerror = (event: SpeechRecognitionErrorEvent) => {
       if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) {
-        this.voiceStoppedByUser = true;
-        this.isListening.set(false);
+        this.finishVoice(false);
       }
     };
 
@@ -282,13 +283,34 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         return;
       }
       this.isListening.set(false);
-      if (this.inputText().trim()) {
-        this.sendMessage();
-      }
+      this.clearSilenceTimer();
     };
 
     this.recognition!.start();
     this.isListening.set(true);
+    this.resetSilenceTimer(8000);
+  }
+
+  private resetSilenceTimer(ms = 2500): void {
+    this.clearSilenceTimer();
+    this.silenceTimer = setTimeout(() => this.finishVoice(true), ms);
+  }
+
+  private clearSilenceTimer(): void {
+    if (this.silenceTimer) {
+      clearTimeout(this.silenceTimer);
+      this.silenceTimer = null;
+    }
+  }
+
+  private finishVoice(send: boolean): void {
+    this.clearSilenceTimer();
+    this.voiceStoppedByUser = true;
+    this.isListening.set(false);
+    this.recognition?.stop();
+    if (send && this.inputText().trim()) {
+      this.sendMessage();
+    }
   }
 
   sendMessage(): void {
@@ -311,10 +333,12 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
         const enrollResult = this.asEnrollResult(res?.data);
 
         const msgHasTable = /^\s*\|.*\|/m.test(res?.message ?? '');
+        const msgHasList = /^\s*([-*]|\d+\.)\s+/m.test(res?.message ?? '');
+        const richText = msgHasTable || msgHasList;
         const fromData = this.asTeacherGroups(res?.data);
         const hasStructured = !!(report || groupSummary || sections || recommendations || enrollResult);
-        const cards = !msgHasTable && fromData ? fromData : [];
-        const blocks = !msgHasTable && !hasStructured && !fromData ? this.toDataBlocks(res?.data) : undefined;
+        const cards = !richText && fromData ? fromData : [];
+        const blocks = !richText && !hasStructured && !fromData ? this.toDataBlocks(res?.data) : undefined;
 
         this.messages.update((msgs) => [
           ...msgs,
@@ -324,11 +348,11 @@ export class AiChat implements OnInit, OnDestroy, AfterViewChecked {
             timestamp: new Date(),
             groupCards: cards.length ? cards : undefined,
             blocks,
-            report: report ?? undefined,
-            groupSummary: groupSummary ?? undefined,
-            sections: sections ?? undefined,
-            recommendations: recommendations ?? undefined,
-            enrollResult: enrollResult ?? undefined,
+            report: richText ? undefined : report ?? undefined,
+            groupSummary: richText ? undefined : groupSummary ?? undefined,
+            sections: richText ? undefined : sections ?? undefined,
+            recommendations: richText ? undefined : recommendations ?? undefined,
+            enrollResult: richText ? undefined : enrollResult ?? undefined,
             suggestions: res?.suggestions?.length ? res.suggestions : undefined,
           },
         ]);
