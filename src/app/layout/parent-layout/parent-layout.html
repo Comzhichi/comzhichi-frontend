@@ -22,7 +22,7 @@
         <span class="student-email">{{ userEmail }}</span>
       </div>
       <div class="avatar" aria-label="Avatar del familiar">{{ initials }}</div>
-      <button matButton (click)="logout()" style="color:#ffffff">Salir</button>
+      <button matButton class="logout-btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión"><mat-icon>logout</mat-icon> Salir</button>
     </div>
 
     <button class="menu-btn" type="button" (click)="toggleSidebar()" aria-label="Abrir menú lateral">
