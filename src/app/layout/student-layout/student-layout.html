@@ -57,8 +57,9 @@
 
   <!-- Botón flotante IA -->
   @if (!chatOpen()) {
-    <button class="fab-ai" (click)="toggleChat()" aria-label="Abrir agente IA">
+    <button class="fab-ai" (click)="toggleChat()" aria-label="Abrir agente IA" title="Pregúntale al asistente de IA">
       <mat-icon>auto_awesome</mat-icon>
+      <span class="ai-fab-label">Asistente IA</span>
     </button>
   }
 
