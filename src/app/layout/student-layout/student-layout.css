@@ -479,3 +479,7 @@
   z-index: 200;
 }
 
+
+.logout-btn { color: #ffffff !important; border: 1.5px solid rgba(255, 255, 255, 0.9) !important; border-radius: 20px !important; padding: 0 14px !important; }
+.logout-btn mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
+.logout-btn:hover { background: rgba(255, 255, 255, 0.15) !important; }
