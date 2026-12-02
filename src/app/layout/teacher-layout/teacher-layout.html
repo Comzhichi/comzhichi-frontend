@@ -60,8 +60,9 @@
   </div>
 
   @if (!chatOpen()) {
-    <button class="ai-fab" type="button" (click)="openChat()" aria-label="Abrir chat con Agente IA">
+    <button class="ai-fab" type="button" (click)="openChat()" aria-label="Abrir chat con Agente IA" title="Pregúntale al asistente de IA">
       <mat-icon>auto_awesome</mat-icon>
+      <span class="ai-fab-label">Asistente IA</span>
     </button>
   }
 
