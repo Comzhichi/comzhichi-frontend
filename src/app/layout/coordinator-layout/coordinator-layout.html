@@ -20,7 +20,7 @@
       </div>
       <div class="avatar" aria-label="Avatar del coordinador">{{ initials }}</div>
       <a class="onboarding-link" routerLink="/coordinator">Panel</a>
-      <button matButton (click)="logout()" style="color:#ffffff">Salir</button>
+      <button matButton class="logout-btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión"><mat-icon>logout</mat-icon> Salir</button>
     </div>
 
     <button
